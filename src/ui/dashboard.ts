@@ -1,3 +1,11 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const STYLESHEET = fs.readFileSync(
+  path.join(import.meta.dirname, "styles.css"),
+  "utf8",
+);
+
 export function getDashboardHtml(demoBaseUrl: string): string {
   return `<!doctype html>
 <html lang="en">
@@ -7,626 +15,9 @@ export function getDashboardHtml(demoBaseUrl: string): string {
   <title>DriftGuard — API Contract Drift &amp; Load-Testing Suite</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0B1120;
-      --surface: #111827;
-      --surface-elevated: #162032;
-      --surface-alt: #1E293B;
-      --border: #1E293B;
-      --border-strong: #334155;
-      --text: #F8FAFC;
-      --muted: #94A3B8;
-      --accent: #38BDF8;
-      --accent-strong: #0EA5E9;
-      --green: #10B981;
-      --amber: #F59E0B;
-      --red: #EF4444;
-      --radius: 12px;
-      --shadow: 0 10px 28px rgba(2, 6, 23, 0.5);
-      --font-ui: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: var(--font-ui);
-      min-height: 100vh;
-      -webkit-font-smoothing: antialiased;
-    }
-    .mono { font-family: var(--font-mono); font-size: 13px; line-height: 1.5; }
-    .muted { color: var(--muted); font-size: 0.84rem; margin: 0; }
-    .small { font-size: 0.78rem; }
-    .shell { max-width: 1460px; margin: 0 auto; padding: 18px 24px 48px; }
-
-    /* Header & Global Controls */
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 16px;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 18px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      box-shadow: var(--shadow);
-      margin-bottom: 18px;
-    }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-icon {
-      width: 36px;
-      height: 36px;
-      border-radius: 9px;
-      display: grid;
-      place-items: center;
-      background: rgba(56, 189, 248, 0.14);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      font-weight: 700;
-      font-size: 0.9rem;
-      color: var(--accent);
-      letter-spacing: -0.03em;
-    }
-    .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
-    .header-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 12px;
-      margin-left: auto;
-    }
-    .demo-cluster {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
-      padding-right: 12px;
-      border-right: 1px solid var(--border);
-    }
-    .url-copy-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: #0B1120;
-      border: 1px solid var(--border);
-      color: var(--text);
-      padding: 6px 10px;
-      border-radius: 9px;
-      cursor: pointer;
-      transition: border-color 0.15s ease;
-    }
-    .url-copy-badge:hover { border-color: var(--accent); }
-    .copy-icon { width: 14px; height: 14px; color: var(--muted); flex-shrink: 0; }
-    .url-copy-badge:hover .copy-icon { color: var(--accent); }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-    .status-pill.clean {
-      color: var(--green);
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-    }
-    .status-pill.drifted {
-      color: var(--amber);
-      background: rgba(245, 158, 11, 0.12);
-      border: 1px solid rgba(245, 158, 11, 0.35);
-    }
-
-    /* Two-state Segmented Mode Toggle */
-    .seg-toggle {
-      display: inline-flex;
-      background: #0B1120;
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 3px;
-      gap: 2px;
-    }
-    .seg-btn {
-      background: transparent;
-      color: var(--muted);
-      border: none;
-      border-radius: 6px;
-      padding: 5px 11px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .seg-btn:hover { color: var(--text); }
-    .seg-btn.active-clean {
-      background: rgba(16, 185, 129, 0.18);
-      color: var(--green);
-    }
-    .seg-btn.active-drifted {
-      background: rgba(245, 158, 11, 0.2);
-      color: var(--amber);
-    }
-
-    .auth-cluster { display: flex; align-items: center; gap: 8px; }
-    .btn-ghost {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid var(--border-strong);
-      border-radius: 9px;
-      padding: 7px 13px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .btn-ghost:hover { color: var(--text); border-color: var(--accent); background: rgba(56, 189, 248, 0.08); }
-
-    /* Workspace Tabs */
-    .tabs {
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      padding: 5px;
-      border-radius: 11px;
-      margin-bottom: 18px;
-    }
-    .tab-btn {
-      background: transparent;
-      color: var(--muted);
-      border: none;
-      border-radius: 8px;
-      padding: 8px 15px;
-      font-weight: 600;
-      font-size: 0.85rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.03); }
-    .tab-btn.active {
-      background: var(--accent-strong);
-      color: #fff;
-      box-shadow: 0 3px 12px rgba(14, 165, 233, 0.35);
-    }
-
-    /* Panels & Cards */
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 18px;
-      margin-bottom: 16px;
-      box-shadow: var(--shadow);
-    }
-    .panel-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 12px;
-    }
-    .panel-head h2, .panel-head h3 { margin: 0; font-size: 1rem; }
-
-    .metrics {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-    .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .card .label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
-    .card .val { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; }
-    .card .sub { font-size: 0.78rem; color: var(--muted); }
-
-    /* Form Controls & Buttons */
-    label.field { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; font-weight: 600; }
-    input, textarea.raw-editor, select {
-      width: 100%;
-      background: #0B1120;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      padding: 9px 12px;
-      font-size: 0.88rem;
-      outline: none;
-      transition: border-color 0.15s ease, box-shadow 0.15s ease;
-    }
-    input:focus, textarea.raw-editor:focus, select:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
-    }
-    textarea.raw-editor {
-      min-height: 230px;
-      resize: vertical;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.5;
-    }
-    .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
-    .row > div { flex: 1; min-width: 150px; }
-
-    button.primary, button.sec, label.file-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      border-radius: 9px;
-      font-weight: 600;
-      font-size: 0.84rem;
-      cursor: pointer;
-      transition: all 0.15s ease;
-      white-space: nowrap;
-    }
-    button.primary {
-      background: linear-gradient(135deg, #0EA5E9, #38BDF8);
-      color: #061322;
-      border: none;
-      padding: 10px 16px;
-      font-weight: 700;
-    }
-    button.primary:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
-    button.primary:disabled { opacity: 0.65; cursor: wait; }
-    button.sec, label.file-btn {
-      background: #0B1120;
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      padding: 6px 11px;
-      font-size: 0.78rem;
-    }
-    button.sec:hover, label.file-btn:hover { border-color: var(--accent); color: var(--accent); }
-    button.sec.active-chip { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); color: var(--accent); }
-
-    /* Code Editor Workspace (Tab 3) */
-    .diff-split {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-      gap: 12px;
-      align-items: stretch;
-    }
-    @media (max-width: 1040px) {
-      .diff-split { grid-template-columns: 1fr; }
-      .swap-col { flex-direction: row !important; justify-content: center; }
-    }
-    .swap-col {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-    }
-    .swap-btn {
-      background: #0B1120;
-      border: 1px solid var(--border-strong);
-      color: var(--accent);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .swap-btn:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); transform: scale(1.03); }
-
-    .editor-pane {
-      display: flex;
-      flex-direction: column;
-      background: #0B1120;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      overflow: hidden;
-    }
-    .editor-toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 9px 12px;
-      background: var(--surface-elevated);
-      border-bottom: 1px solid var(--border);
-    }
-    .editor-title { font-size: 0.82rem; font-weight: 700; color: var(--text); }
-    .val-badge {
-      font-size: 0.72rem;
-      font-weight: 600;
-      padding: 3px 8px;
-      border-radius: 999px;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .val-badge.ok { color: var(--green); background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.3); }
-    .val-badge.err { color: var(--red); background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.3); }
-
-    .code-editor-shell {
-      position: relative;
-      display: flex;
-      height: 330px;
-      overflow: hidden;
-      background: #0B1120;
-    }
-    .line-gutter {
-      width: 46px;
-      flex-shrink: 0;
-      padding: 12px 8px 12px 4px;
-      text-align: right;
-      background: #090E1A;
-      border-right: 1px solid var(--border);
-      color: #475569;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.5;
-      user-select: none;
-      overflow: hidden;
-    }
-    .editor-stack {
-      position: relative;
-      flex: 1;
-      min-width: 0;
-      height: 100%;
-    }
-    .editor-highlight, .editor-input {
-      position: absolute;
-      inset: 0;
-      margin: 0;
-      padding: 12px 14px;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      line-height: 1.5;
-      tab-size: 2;
-      white-space: pre;
-      overflow: auto;
-      border: none;
-      outline: none;
-    }
-    .editor-highlight {
-      pointer-events: none;
-      color: #CBD5E1;
-      z-index: 1;
-    }
-    .editor-input {
-      background: transparent;
-      color: transparent;
-      caret-color: var(--accent);
-      resize: none;
-      z-index: 2;
-    }
-    .editor-input::selection { background: rgba(56, 189, 248, 0.25); }
-    .tok-key { color: #38BDF8; }
-    .tok-str { color: #34D399; }
-    .tok-num { color: #FBBF24; }
-    .tok-bool { color: #C084FC; }
-    .tok-punc { color: #64748B; }
-
-    .editor-error-bar {
-      padding: 6px 12px;
-      font-size: 0.76rem;
-      color: var(--red);
-      background: rgba(239, 68, 68, 0.08);
-      border-top: 1px solid rgba(239, 68, 68, 0.25);
-    }
-
-    .diff-action-bar {
-      display: flex;
-      justify-content: flex-end;
-      align-items: center;
-      margin-top: 14px;
-    }
-
-    /* Diff Output Triage View */
-    .kpi-strip {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 16px;
-      margin-bottom: 14px;
-    }
-    .kpi-pills { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-    .kpi-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 700;
-    }
-    .kpi-pill.breaking { color: #EF4444; background: #EF44441A; border: 1px solid rgba(239, 68, 68, 0.35); }
-    .kpi-pill.warning { color: #F59E0B; background: #F59E0B1A; border: 1px solid rgba(245, 158, 11, 0.35); }
-    .kpi-pill.safe { color: #10B981; background: #10B9811A; border: 1px solid rgba(16, 185, 129, 0.35); }
-
-    .triage-group {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      margin-bottom: 12px;
-    }
-    .triage-group-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding-bottom: 10px;
-      margin-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-    }
-    .change-card {
-      background: #0B1120;
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--red);
-      border-radius: 9px;
-      padding: 12px 14px;
-      margin-top: 8px;
-    }
-    .change-card.warning { border-left-color: var(--amber); }
-    .change-card.safe { border-left-color: var(--green); }
-    .change-card-top {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-    .inline-diff {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin: 8px 0;
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-    }
-    .diff-before {
-      background: rgba(239, 68, 68, 0.14);
-      color: #FCA5A5;
-      padding: 3px 8px;
-      border-radius: 6px;
-    }
-    .diff-after {
-      background: rgba(16, 185, 129, 0.14);
-      color: #6EE7B7;
-      padding: 3px 8px;
-      border-radius: 6px;
-    }
-    .migration-hint {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 4px;
-    }
-
-    /* Badges & Tables (Tabs 1 & 2) */
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      border-radius: 999px;
-      padding: 3px 9px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-    .badge.breaking, .badge.fail { background: #EF44441A; color: var(--red); border: 1px solid rgba(239,68,68,0.4); }
-    .badge.warning { background: #F59E0B1A; color: var(--amber); border: 1px solid rgba(245,158,11,0.4); }
-    .badge.pass, .badge.clean, .badge.safe { background: #10B9811A; color: var(--green); border: 1px solid rgba(16,185,129,0.4); }
-    .badge.info { background: rgba(56,189,248,0.14); color: var(--accent); border: 1px solid rgba(56,189,248,0.35); }
-
-    .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; margin-top: 8px; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
-    th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.05em; }
-    .hidden { display: none !important; }
-
-    .issue-box {
-      background: #0B1120;
-      border: 1px solid var(--border);
-      border-left: 3px solid var(--amber);
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-top: 8px;
-    }
-    .issue-box.is-breaking { border-left-color: var(--red); }
-    details.payload-preview { margin-top: 8px; }
-    details.payload-preview summary { cursor: pointer; color: var(--accent); font-size: 0.78rem; }
-    details.payload-preview pre {
-      background: #080D1A;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      overflow-x: auto;
-      margin: 6px 0 0;
-    }
-
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
-    .btn-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-
-    /* Modal & Toast */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.78);
-      backdrop-filter: blur(4px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 60;
-    }
-    .modal-card {
-      width: 100%;
-      max-width: 450px;
-      background: var(--surface);
-      border: 1px solid var(--border-strong);
-      border-radius: 14px;
-      padding: 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
-    }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .stack { display: flex; flex-direction: column; gap: 12px; }
-    .input-wrap { position: relative; }
-    .pw-toggle {
-      position: absolute;
-      right: 8px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      font-size: 0.75rem;
-      cursor: pointer;
-      padding: 4px 6px;
-    }
-    .hint-box {
-      background: #0B1120;
-      border: 1px dashed var(--border-strong);
-      border-radius: 9px;
-      padding: 10px 12px;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .err-banner { color: var(--red); margin-bottom: 12px; font-size: 0.88rem; }
-    .toast {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
-      background: var(--surface-elevated);
-      color: var(--text);
-      border: 1px solid var(--border-strong);
-      border-left: 4px solid var(--accent);
-      border-radius: 10px;
-      padding: 11px 16px;
-      font-size: 0.85rem;
-      box-shadow: var(--shadow);
-      z-index: 80;
-      max-width: 360px;
-    }
-    .toast.error { border-left-color: var(--red); }
-    .toast.success { border-left-color: var(--green); }
+${STYLESHEET}
   </style>
 </head>
 <body>
@@ -645,13 +36,12 @@ export function getDashboardHtml(demoBaseUrl: string): string {
           <button type="button" class="url-copy-badge" id="copy-demo-url-btn" title="Copy Demo API Base URL">
             <span class="muted small">Demo API</span>
             <span class="mono" id="demo-url-text">${demoBaseUrl}</span>
+            <span id="demo-badge" class="status-pill clean">CLEAN</span>
             <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
               <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
             </svg>
           </button>
-
-          <span id="demo-badge" class="status-pill clean">● CLEAN</span>
 
           <div class="seg-toggle" role="group" aria-label="Demo API mode toggle">
             <button type="button" class="seg-btn active-clean" id="mode-clean-btn">Clean</button>
@@ -716,8 +106,8 @@ export function getDashboardHtml(demoBaseUrl: string): string {
             <button class="sec load-preset" data-c="24" data-r="400" type="button">Stress (400 / c=24)</button>
           </div>
         </div>
-        <div class="row">
-          <div style="flex:2">
+        <div class="load-form-grid">
+          <div>
             <label class="field" for="load-url">Target Base URL</label>
             <input id="load-url" class="mono" type="text" value="${demoBaseUrl}" />
           </div>
@@ -736,7 +126,7 @@ export function getDashboardHtml(demoBaseUrl: string): string {
               <option value="false">Disabled (raw throughput)</option>
             </select>
           </div>
-          <div style="flex:0">
+          <div>
             <button class="primary" id="run-load-btn" type="button">Run Load Test</button>
           </div>
         </div>
@@ -1046,12 +436,12 @@ export function getDashboardHtml(demoBaseUrl: string): string {
       const driftedBtn = document.getElementById("mode-drifted-btn");
       if (demoMode === "drifted") {
         badge.className = "status-pill drifted";
-        badge.textContent = "● DRIFTED";
+        badge.textContent = "DRIFTED";
         cleanBtn.className = "seg-btn";
         driftedBtn.className = "seg-btn active-drifted";
       } else {
         badge.className = "status-pill clean";
-        badge.textContent = "● CLEAN";
+        badge.textContent = "CLEAN";
         cleanBtn.className = "seg-btn active-clean";
         driftedBtn.className = "seg-btn";
       }
@@ -1589,7 +979,7 @@ export function getDashboardHtml(demoBaseUrl: string): string {
     });
 
     function diffFilterBtn(key, label) {
-      return '<button type="button" class="sec diff-filter-btn ' + (diffFilter === key ? "active-chip" : "") + '" data-dfilter="' + key + '">' + esc(label) + '</button>';
+      return '<button type="button" class="filter-tab diff-filter-btn ' + (diffFilter === key ? "active-chip" : "") + '" data-dfilter="' + key + '">' + esc(label) + '</button>';
     }
 
     function renderDiffResults() {
@@ -1617,18 +1007,17 @@ export function getDashboardHtml(demoBaseUrl: string): string {
 
       const kpiStrip =
         '<div class="kpi-strip">' +
-        '<div class="kpi-pills">' +
-        '<span class="kpi-pill breaking">Breaking: ' + data.breakingCount + '</span>' +
-        '<span class="kpi-pill warning">Warnings / Non-Breaking: ' + data.warningCount + '</span>' +
-        '<span class="kpi-pill safe">Safe / Added: ' + lastSafeItems.length + '</span>' +
-        '<span class="muted small">' + esc(data.baseTitle) + ' (' + esc(data.baseVersion) + ' → ' + esc(data.headVersion) + ')</span>' +
+        '<div class="kpi-card breaking"><span class="kpi-label">Breaking</span><span class="kpi-val">' + data.breakingCount + '</span></div>' +
+        '<div class="kpi-card warning"><span class="kpi-label">Warnings</span><span class="kpi-val">' + data.warningCount + '</span></div>' +
+        '<div class="kpi-card safe"><span class="kpi-label">Safe / Added</span><span class="kpi-val">' + lastSafeItems.length + '</span></div>' +
+        '<div class="kpi-card"><span class="kpi-label">Compared</span><span class="kpi-val" style="font-size:1.05rem">' + esc(data.baseVersion) + ' → ' + esc(data.headVersion) + '</span><span class="sub">' + esc(data.baseTitle) + '</span></div>' +
         '</div>' +
-        '<div class="btn-group">' +
+        '<div class="filter-tabs-bar">' +
         diffFilterBtn("all", "All (" + combined.length + ")") +
         diffFilterBtn("breaking", "Breaking (" + data.breakingCount + ")") +
         diffFilterBtn("endpoints", "Endpoints") +
         diffFilterBtn("schemas", "Schemas") +
-        '</div></div>';
+        '</div>';
 
       let groupsHtml = "";
       for (const [groupKey, items] of grouped.entries()) {
