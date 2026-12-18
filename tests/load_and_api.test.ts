@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import vm from "node:vm";
 import { startDriftGuardServer } from "../src/api/server.ts";
 import { createDemoApiServer } from "../src/demo/mock-api.ts";
 import { percentile, runLoadTest } from "../src/load/runner.ts";
@@ -64,6 +65,10 @@ test("DriftGuard HTTP server serves dashboard and probe/diff/load APIs", async (
     assert.match(uiRes.headers.get("content-type") ?? "", /text\/html/);
     const html = await uiRes.text();
     assert.match(html, /DriftGuard/);
+    const scriptMatch = html.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(scriptMatch?.[1]);
+    // Verify embedded browser JavaScript parses cleanly without syntax errors
+    new vm.Script(scriptMatch[1]);
 
     const specText = fs.readFileSync(
       path.join(EXAMPLES_DIR, "orders-openapi.json"),
