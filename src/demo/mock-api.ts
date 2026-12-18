@@ -34,6 +34,61 @@ export function createDemoApiServer(initialMode: DemoMode = "clean"): {
       return;
     }
 
+    if (pathname === "/auth/register" && method === "POST") {
+      const chunks: Buffer[] = [];
+      for await (const chunk of req) {
+        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+      }
+      let body: Record<string, unknown> = {};
+      try {
+        body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}") as Record<string, unknown>;
+      } catch {
+        // default empty
+      }
+      const email = typeof body.email === "string" ? body.email : "alex@example.com";
+
+      if (mode === "drifted") {
+        // Missing required 'userId' and invalid role enum
+        sendJson(res, 201, {
+          email,
+          role: "superuser",
+          createdAt: "not-a-timestamp",
+        });
+        return;
+      }
+
+      sendJson(res, 201, {
+        userId: `usr_${requestCounter}`,
+        email,
+        role: "member",
+        createdAt: new Date().toISOString(),
+      });
+      return;
+    }
+
+    if (pathname === "/auth/login" && method === "POST") {
+      for await (const _chunk of req) {
+        // drain body
+      }
+      if (mode === "drifted") {
+        // Type drift: expiresIn as string + undocumented debug field
+        sendJson(res, 200, {
+          accessToken: "demo.jwt.token",
+          tokenType: "Bearer",
+          expiresIn: "3600",
+          debugSecretLeak: "internal-signing-hint",
+        });
+        return;
+      }
+
+      sendJson(res, 200, {
+        accessToken: "demo.jwt.token",
+        tokenType: "Bearer",
+        expiresIn: 3600,
+      });
+      return;
+    }
+
     if (pathname === "/orders" && method === "GET") {
       if (mode === "drifted") {
         // Inject realistic schema drift: totalCents changed to string, undocumented debug field added

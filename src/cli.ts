@@ -1,3 +1,4 @@
+import path from "node:path";
 import { startDriftGuardServer } from "./api/server.ts";
 import { createDemoApiServer, type DemoMode } from "./demo/mock-api.ts";
 import { diffOpenApiSpecs, probeEndpoints } from "./drift/detector.ts";
@@ -164,9 +165,16 @@ async function main(): Promise<void> {
 
   if (command === "serve") {
     const port = Number(getFlag(args, "--port") ?? "4242");
-    const started = await startDriftGuardServer(port);
+    const usersFilePath = path.resolve(
+      import.meta.dirname,
+      "../data/users.json",
+    );
+    const started = await startDriftGuardServer(port, { usersFilePath });
     console.log(`DriftGuard Web Console: ${started.uiUrl}`);
     console.log(`Built-in Demo API:      ${started.demoUrl}`);
+    console.log(
+      `Example Demo Account:   demo@driftguard.dev / DriftGuard#2026`,
+    );
     return;
   }
 

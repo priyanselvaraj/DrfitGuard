@@ -1,6 +1,12 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import {
+  AuthError,
+  AuthStore,
+  EXAMPLE_DEMO_ACCOUNT,
+  SESSION_COOKIE_NAME,
+} from "../auth/store.ts";
 import { createDemoApiServer, type DemoMode } from "../demo/mock-api.ts";
 import { diffOpenApiSpecs, probeEndpoints } from "../drift/detector.ts";
 import { runLoadTest } from "../load/runner.ts";
@@ -44,9 +50,24 @@ function loadExampleSpec(filename: string): unknown {
   return JSON.parse(fs.readFileSync(specPath, "utf8"));
 }
 
+function setSessionCookie(res: http.ServerResponse, token: string): void {
+  res.setHeader(
+    "Set-Cookie",
+    `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=86400`,
+  );
+}
+
+function clearSessionCookie(res: http.ServerResponse): void {
+  res.setHeader(
+    "Set-Cookie",
+    `${SESSION_COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0`,
+  );
+}
+
 export interface DriftGuardServerOptions {
   demoPort?: number;
   initialDemoMode?: DemoMode;
+  usersFilePath?: string;
 }
 
 export async function startDriftGuardServer(
@@ -59,6 +80,7 @@ export async function startDriftGuardServer(
   demoUrl: string;
   closeAll: () => Promise<void>;
 }> {
+  const auth = new AuthStore({ persistPath: options.usersFilePath });
   const demo = createDemoApiServer(options.initialDemoMode ?? "clean");
   const demoPort = options.demoPort ?? 0;
 
@@ -101,10 +123,51 @@ export async function startDriftGuardServer(
         return;
       }
 
+      if (pathname === "/api/auth/me" && method === "GET") {
+        const user = auth.authenticateRequest(req);
+        if (!user) {
+          sendJson(res, 401, { error: "Not authenticated" });
+          return;
+        }
+        sendJson(res, 200, { user });
+        return;
+      }
+
+      if (pathname === "/api/auth/register" && method === "POST") {
+        const body = await readJsonBody(req);
+        const session = auth.register({
+          name: typeof body.name === "string" ? body.name : "",
+          email: typeof body.email === "string" ? body.email : "",
+          password: typeof body.password === "string" ? body.password : "",
+        });
+        setSessionCookie(res, session.token);
+        sendJson(res, 201, session);
+        return;
+      }
+
+      if (pathname === "/api/auth/login" && method === "POST") {
+        const body = await readJsonBody(req);
+        const session = auth.login({
+          email: typeof body.email === "string" ? body.email : "",
+          password: typeof body.password === "string" ? body.password : "",
+        });
+        setSessionCookie(res, session.token);
+        sendJson(res, 200, session);
+        return;
+      }
+
+      if (pathname === "/api/auth/logout" && method === "POST") {
+        clearSessionCookie(res);
+        sendJson(res, 200, { ok: true });
+        return;
+      }
+
       if (pathname === "/api/spec/demo" && method === "GET") {
         sendJson(res, 200, {
           v1: loadExampleSpec("orders-openapi.json"),
           v2: loadExampleSpec("orders-openapi-v2.json"),
+          authExample: loadExampleSpec("auth-openapi.json"),
+          exampleAccount: EXAMPLE_DEMO_ACCOUNT,
           demoUrl,
           demoMode: demo.getMode(),
         });
@@ -187,6 +250,10 @@ export async function startDriftGuardServer(
 
       sendJson(res, 404, { error: "Not found" });
     } catch (error) {
+      if (error instanceof AuthError) {
+        sendJson(res, error.status, { error: error.message });
+        return;
+      }
       const message = error instanceof Error ? error.message : "Internal error";
       sendJson(res, 400, { error: message });
     }

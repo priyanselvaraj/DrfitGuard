@@ -15,7 +15,8 @@ APIs rarely fail loudly—instead, fields silently change types (`integer` → `
   - **Warnings**: Undocumented extra response properties, format mismatches (`email`, `uuid`, `date-time`, `uri`)
 - **Spec-to-Spec Breaking Change Diff**: Compares baseline vs. candidate OpenAPI specs to catch removed endpoints, newly required request fields, and response type regressions (`--fail-on-breaking` for CI).
 - **Concurrent Load Runner + Contract Assertions**: Runs worker-pool traffic with `p50 / p90 / p95 / p99` percentiles, RPS, error rates, latency histogram buckets, and live per-response schema validation under load.
-- **Interactive Web Console + Built-in Demo Sandbox**: Launches a 3-tab dark-mode dashboard alongside a toggleable `clean` vs. `drifted` Orders & Inventory API so anyone can test drift detection immediately.
+- **User Login & Registration (with Example Account & Auth OpenAPI Spec)**: Salted `scrypt` password hashing, HMAC-SHA256 signed session tokens/cookies (`POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout`), a Web Console login/registration modal with a one-click demo account, and [examples/auth-openapi.json](examples/auth-openapi.json) for probing `/auth/register` & `/auth/login`.
+- **Interactive Web Console + Built-in Demo Sandbox**: Launches a 3-tab dark-mode dashboard alongside a toggleable `clean` vs. `drifted` Orders & Auth API so anyone can test drift detection immediately.
 
 ---
 
@@ -50,10 +51,11 @@ cd DrfitGuard
 npm run serve
 ```
 Open `http://127.0.0.1:4242` in your browser:
-1. Click **Run Drift Probe** to validate the built-in Orders API against [examples/orders-openapi.json](examples/orders-openapi.json).
-2. Click **Switch to Drifted Mode** in the top bar and re-probe to inspect caught breaking changes (`totalCents` type drift, missing `currency`, enum violation, undocumented debug field).
-3. Switch to **Load Test & Latency** to run concurrent traffic and inspect the `p50/p95/p99` cards and SVG latency histogram.
-4. Switch to **Spec-to-Spec Diff** to compare [orders-openapi.json](examples/orders-openapi.json) (`v1.0.0`) vs. [orders-openapi-v2.json](examples/orders-openapi-v2.json) (`v2.0.0`).
+1. Click **Sign In / Register** in the top-right to create a new account or click **Fill & Sign In with Example Account** (`demo@driftguard.dev` / `DriftGuard#2026`).
+2. Click **Run Drift Probe** to validate the built-in Orders API ([examples/orders-openapi.json](examples/orders-openapi.json)) or click **Load Auth (Login & Register) Spec** ([examples/auth-openapi.json](examples/auth-openapi.json)).
+3. Click **Switch to Drifted Mode** in the top bar and re-probe to inspect caught breaking changes (`totalCents` type drift, missing `currency`, `/auth/login` `expiresIn` drift, undocumented debug fields).
+4. Switch to **Load Test & Latency** to run concurrent traffic and inspect the `p50/p95/p99` cards and SVG latency histogram.
+5. Switch to **Spec-to-Spec Diff** to compare [orders-openapi.json](examples/orders-openapi.json) (`v1.0.0`) vs. [orders-openapi-v2.json](examples/orders-openapi-v2.json) (`v2.0.0`).
 
 ---
 
@@ -84,13 +86,33 @@ node src/cli.ts serve --port 4242
 | :--- | :--- | :--- |
 | `GET` | `/` | Interactive DriftGuard Web Console |
 | `GET` | `/api/health` | Server health and built-in Demo API status |
-| `GET` | `/api/spec/demo` | Returns bundled `v1` and `v2` sample OpenAPI specs |
+| `POST` | `/api/auth/register` | Register a new user (`{ name, email, password }`) and set session cookie |
+| `POST` | `/api/auth/login` | Authenticate user (`{ email, password }`) and return signed token |
+| `GET` | `/api/auth/me` | Return authenticated user profile from session cookie or Bearer token |
+| `POST` | `/api/auth/logout` | Clear session cookie |
+| `GET` | `/api/spec/demo` | Returns bundled `v1`, `v2`, and `authExample` specs |
 | `POST` | `/api/demo/mode` | Toggles built-in Demo API (`{ "mode": "clean" \| "drifted" }`) |
 | `POST` | `/api/drift/probe` | Probes `{ baseUrl, specText }` and returns `DriftReport` |
 | `POST` | `/api/drift/diff` | Compares `{ baseText, headText }` and returns `SpecDiffReport` |
 | `POST` | `/api/load/run` | Executes concurrent load test (`{ baseUrl, specText, concurrency, totalRequests, validateContract }`) |
 
 ---
+
+### Login & Registration API Example (`curl`)
+```bash
+# Register a new user
+curl -X POST http://127.0.0.1:4242/api/auth/register \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Alex Rivera","email":"alex@example.com","password":"StrongPass#2026"}'
+
+# Sign in with the built-in example account
+curl -X POST http://127.0.0.1:4242/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"demo@driftguard.dev","password":"DriftGuard#2026"}'
+
+# Probe the Auth OpenAPI spec against the Demo API
+node src/cli.ts probe --spec examples/auth-openapi.json --url http://127.0.0.1:4200
+```
 
 ## Tests & Benchmarks
 
