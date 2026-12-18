@@ -35,7 +35,7 @@ flowchart LR
   server --> demo["src/demo/mock-api.ts"]
 ```
 
-See [docs/architecture.md](docs/architecture.md) for design decisions and pipeline details.
+See [docs/architecture.md](docs/architecture.md) for design decisions and [docs/ui-ux.md](docs/ui-ux.md) for the UI/UX design system.
 
 ---
 
