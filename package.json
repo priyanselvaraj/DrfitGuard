@@ -1,0 +1,17 @@
+{
+  "name": "driftguard",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "API Contract Drift Detector & Load-Testing Suite for OpenAPI 3.x services",
+  "bin": {
+    "driftguard": "./src/cli.ts"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "benchmark": "node benchmarks/run-benchmark.ts",
+    "serve": "node src/cli.ts serve --port 4242",
+    "demo": "node src/cli.ts demo --port 4200 --mode clean",
+    "diff:demo": "node src/cli.ts diff --base examples/orders-openapi.json --head examples/orders-openapi-v2.json"
+  }
+}

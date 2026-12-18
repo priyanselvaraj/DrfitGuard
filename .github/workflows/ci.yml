@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test-and-benchmark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run unit and HTTP integration tests
+        run: npm test
+      - name: Run DriftGuard benchmark suite
+        run: npm run benchmark
+      - name: Run sample spec diff
+        run: npm run diff:demo
